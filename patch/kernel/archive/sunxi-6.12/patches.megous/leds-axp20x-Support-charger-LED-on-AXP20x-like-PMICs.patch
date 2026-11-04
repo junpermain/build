@@ -329,7 +329,7 @@ diff --git a/drivers/mfd/axp20x.c b/drivers/mfd/axp20x.c
 index 111111111111..222222222222 100644
 --- a/drivers/mfd/axp20x.c
 +++ b/drivers/mfd/axp20x.c
-@@ -1195,6 +1195,9 @@ static const struct mfd_cell axp813_cells[] = {
+@@ -1197,6 +1197,9 @@ static const struct mfd_cell axp813_cells[] = {
  		.num_resources	= ARRAY_SIZE(axp803_usb_power_supply_resources),
  		.resources	= axp803_usb_power_supply_resources,
  		.of_compatible	= "x-powers,axp813-usb-power-supply",

@@ -1,258 +1,160 @@
-<p align="center">
-  <a href="#build-framework">
-  <img src=".github/armbian-logo.png" alt="Armbian logo" width="144">
-  </a><br>
-  <strong>Armbian Linux Build Framework</strong><br>
-<br>
-<a href=https://github.com/armbian/build/graphs/contributors><img alt="GitHub contributors" src="https://img.shields.io/github/contributors-anon/armbian/build?logo=stackexchange&label=Contributors&style=for-the-badge&branch=main&logoColor=white"></a>
-<a href=https://github.com/armbian/os><img alt="Artifacts generation" src="https://img.shields.io/github/actions/workflow/status/armbian/os/complete-artifact-matrix-all.yml?logo=dependabot&label=CI%20Build&style=for-the-badge&branch=main&logoColor=white"></a>
-<a href=https://github.com/armbian/build/commits/main><img alt="GitHub last commit (branch)" src="https://img.shields.io/github/last-commit/armbian/build/main?logo=github&label=Last%20commit&style=for-the-badge&branch=main&logoColor=white"></a>
-</p>
+<h2 align="center">
+  <a href=#><img src="https://raw.githubusercontent.com/armbian/.github/master/profile/logosmall.png" alt="Armbian logo"></a>
+  <br><br>
+</h2>
 
-## What does this project do?
+# Armbian Linux Build Framework
 
-- Builds custom **kernel**, **image** or a **distribution** optimized for low-resource hardware,
-- Include filesystem generation, low-level control software, kernel image and **bootloader** compilation,
-- Provides a **consistent user experience** by keeping system standards across different platforms.
+## Purpose of This Repository
 
-## Getting started
+The **Armbian Linux Build Framework** builds customizable OS images based on **Debian** or **Ubuntu** for **single-board computers (SBCs)** and other embedded devices. It assembles the kernel, bootloader, firmware, device trees and root filesystem into a reproducible image, with per-board and per-family configuration.
 
-### Requirements for self hosted
+> **Looking for prebuilt images?** Use [Armbian Imager](https://github.com/armbian/imager/releases) — the easiest way to download and flash Armbian to an SD card or USB drive. Available for Linux, macOS and Windows.
 
-- x86_64 / aarch64 machine
-- at least 2GB of memory and ~35GB of disk space for VM, container or bare metal installation
-- [Armbian / Ubuntu Jammy 22.04.x](https://github.com/armbian/sdk) for native building or any Docker capable Linux for containerised
-- Windows 10/11 with WSL2 subsystem running Ubuntu Jammy 22.04.x
-- Superuser rights (configured sudo or root access).
-- Make sure your system is up-to-date! Outdated Docker binaries, for example, can cause trouble.
-
-For stable branch use `--branch=v24.11`
+## Quick Start
 
 ```bash
-apt-get -y install git
-git clone --depth=1 --branch=main https://github.com/armbian/build
+git clone https://github.com/armbian/build
 cd build
 ./compile.sh
 ```
 
-<a href="#how-to-build-an-image-or-a-kernel"><img src=".github/README.gif" alt="Armbian logo" width="100%"></a>
+<a href="#armbian-linux-build-framework"><img src=".github/README.gif" alt="Build demonstration" width="100%"></a>
 
-- Interactive graphical interface.
-- Prepares the workspace by installing the necessary dependencies and sources.
-- It guides the entire process and creates a kernel package or a ready-to-use SD card image.
-
-### Build parameter examples
-
-Show work-in-progress areas in interactive mode:
+The entrypoint `compile.sh` sources `lib/single.sh` and dispatches into the framework in `lib/`. Build-time options can be passed on the command line, e.g.:
 
 ```bash
-./compile.sh EXPERT="yes"
+./compile.sh BOARD=orangepi5 BRANCH=current RELEASE=trixie BUILD_MINIMAL=yes KERNEL_CONFIGURE=no
 ```
 
-Build minimal CLI Armbian Jammy for Bananapi M5 with LTS kernel:
+## Build Host Requirements
 
-```bash
-./compile.sh \
-BOARD=bananapim5 \
-BRANCH=current \
-RELEASE=jammy \
-BUILD_MINIMAL=yes \
-BUILD_DESKTOP=no \
-KERNEL_CONFIGURE=no
-```
+### Hardware
 
-Build with GitHub actions: ([advanced version](https://github.com/armbian/os/blob/main/.github/workflows/complete-artifact-one-by-one.yml))
+- **RAM:** ≥ 8 GB (less with `KERNEL_BTF=no`)
+- **Disk:** ~50 GB free space
+- **Architecture:** x86_64, aarch64 or riscv64
 
-```
-name: "Build Armbian"
-on:
-  workflow_dispatch:
-jobs:
-  build-armbian:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: armbian/build@main
-        with:
-          armbian_token:     "${{ secrets.GITHUB_TOKEN }}"  # GitHub token
-          armbian_release:   "jammy"                        # userspace
-          armbian_target:    "build"                        # build=image, kernel=kernel
-          armbian_board:     "bananapim5"                   # build target
-```
-Generated image will be uploaded to your repository release. Note: GitHub upload file limit is 2Gb.
+### Operating System
 
-## More information:
+- **Native builds:** Armbian / Debian 13 (Trixie)
+- **Containerized:** any Docker-capable Linux
+- **Windows:** WSL2 with Armbian / Debian 13 (Trixie)
 
-- [Building Armbian](https://docs.armbian.com/Developer-Guide_Build-Preparation/) (how to start)
-- [Build commands](https://docs.armbian.com/Developer-Guide_Build-Commands/) and [switches](https://docs.armbian.com/Developer-Guide_Build-Switches/) (build options)
-- [User configuration](https://docs.armbian.com/Developer-Guide_User-Configurations/) (how to add packages, patches, and override sources config)
-- [System config](https://docs.armbian.com/User-Guide_Armbian-Config/) (menu driven utility to setup OS and HW features)
+### Software
 
-## Download prebuilt images releases
+- Superuser privileges (`sudo` or root)
+- An up-to-date host (outdated Docker or other tooling can cause failures)
 
-### Point
+## Repository Layout
 
-- [manually released **standard supported** builds](https://www.armbian.com/download/?device_support=Standard%20support) (quarterly)
+| Path | Contents |
+|:--|:--|
+| `compile.sh` | Build entrypoint; sources `lib/single.sh` and invokes the CLI |
+| `lib/` | Core build framework (Bash functions, Python helpers under `lib/tools/`) |
+| `config/` | Board, family, distribution, kernel and CLI configuration |
+| `config/boards/` | One file per board; the extension marks its support status (see below) |
+| `config/distributions/` | Supported Debian/Ubuntu release metadata |
+| `config/cli/` | CLI package selections per release |
+| `config/its/` | Image Tree Source files for device tree builder |
+| `patch/` | Kernel, U-Boot and ATF patch sets organized by family/version |
+| `packages/` | In-tree package sources, blobs and BSP material |
+| `extensions/` | Optional build extensions enabled via `ENABLE_EXTENSIONS=` |
+| `tools/` | Developer helpers (`mk_format_patch`, `unifying_configs`) |
+| `action.yml` | GitHub Action definition ("Rebuild Armbian") |
 
-### Rolling
+### Board config extensions
 
-- [automatically released **staging and standard supported** builds](https://github.com/armbian/os/releases/latest) (daily)
-- [automatically released **community maintained** builds](https://github.com/armbian/community/releases/latest) (weekly)
+Files under `config/boards/` use an extension that signals support status:
 
-## Compared with industry standards
+| Extension | Meaning |
+|:--|:--|
+| `.conf` | Standard board configuration |
+| `.csc` | Community maintained / unstable (no active Armbian maintainer) |
+| `.wip` | Work in progress |
+| `.eos` | End of life |
+| `.tvb` | TV box, community supported (no Armbian maintainer) |
 
-<details><summary>Expand</summary>
-Check similarities, advantages and disadvantages compared with leading industry standard build software.
+See [`config/boards/README.md`](config/boards/README.md) for the full list of per-board variables (e.g. `BOARD_NAME`, `BOARD_VENDOR`, `BOARDFAMILY`, `BOOTCONFIG`, `KERNEL_TARGET`, `SERIALCON`, `MODULES`, `DEFAULT_OVERLAYS`).
 
-Function | Armbian | Yocto | Buildroot |
-|:--|:--|:--|:--|
-| Target | general purpose | embedded | embedded / IOT |
-| U-boot and kernel | compiled from sources | compiled from sources | compiled from sources |
-| Board support maintenance &nbsp; | complete | outside | outside |
-| Root file system | Debian or Ubuntu based| custom | custom |
-| Package manager | APT | any | none |
-| Configurability | limited | large | large |
-| Initramfs support | yes | yes | yes |
-| Getting started | quick | very slow | slow |
-| Cross compilation | yes | yes | yes |
-</details>
+Release/package base statuses used under `config/distributions/` are defined separately in [`config/distributions/README.md`](config/distributions/README.md).
 
-## Project structure
+## Built With
 
-<details><summary>Expand</summary>
+- **Bash** — build framework in `lib/`, entrypoint `compile.sh`, most of `extensions/`, and the shell portions of board/family configs
+- **Python** — developer and build helpers under `lib/tools/`
+- **Make / Kbuild** — kernel and U-Boot build systems invoked by the framework; overlay `Makefile`s under `patch/kernel/archive/*/overlay/`
+- **Device Tree Source** (`.dts` / `.dtsi` / `.dtso`) — board and overlay sources carried under `patch/`
+- **GitHub Actions** (YAML) — repository automation under `.github/workflows/`
+- **Patch series** — thousands of `*.patch` files under `patch/` applied to kernel, U-Boot and ATF trees
 
-```text
-├── cache                                Work / cache directory
-│   ├── aptcache                         Packages
-│   ├── ccache                           C/C++ compiler
-│   ├── docker                           Docker last pull
-│   ├── git-bare                         Minimal Git
-│   ├── git-bundles                      Full Git
-│   ├── initrd                           Ram disk
-│   ├── memoize                          Git status
-│   ├── patch                            Kernel drivers patch
-│   ├── pip                              Python
-│   ├── rootfs                           Compressed userspaces
-│   ├── sources                          Kernel, u-boot and other sources
-│   ├── tools                            Additional tools like ORAS
-│   └── utility
-├── config                               Packages repository configurations
-│   ├── targets.conf                     Board build target configuration
-│   ├── boards                           Board configurations
-│   ├── bootenv                          Initial boot loaders environments per family
-│   ├── bootscripts                      Initial Boot loaders scripts per family
-│   ├── cli                              CLI packages configurations per distribution
-│   ├── desktop                          Desktop packages configurations per distribution
-│   ├── distributions                    Distributions settings
-│   ├── kernel                           Kernel build configurations per family
-│   ├── sources                          Kernel and u-boot sources locations and scripts
-│   ├── templates                        User configuration templates which populate userpatches
-│   └── torrents                         External compiler and rootfs cache torrents
-├── extensions                           Extend build system with specific functionality
-├── lib                                  Main build framework libraries
-│   ├── functions
-│   │   ├── artifacts
-│   │   ├── bsp
-│   │   ├── cli
-│   │   ├── compilation
-│   │   ├── configuration
-│   │   ├── general
-│   │   ├── host
-│   │   ├── image
-│   │   ├── logging
-│   │   ├── main
-│   │   └── rootfs
-│   └── tools
-├── output                               Build artifact
-│   └── deb                              Deb packages
-│   └── images                           Bootable images - RAW or compressed
-│   └── debug                            Patch and build logs
-│   └── config                           Kernel configuration export location
-│   └── patch                            Created patches location
-├── packages                             Support scripts, binary blobs, packages
-│   ├── blobs                            Wallpapers, various configs, closed source bootloaders
-│   ├── bsp-cli                          Automatically added to armbian-bsp-cli package
-│   ├── bsp-desktop                      Automatically added to armbian-bsp-desktopo package
-│   ├── bsp                              Scripts and configs overlay for rootfs
-│   └── extras-buildpkgs                 Optional compilation and packaging engine
-├── patch                                Collection of patches
-│   ├── atf                              ARM trusted firmware
-│   ├── kernel                           Linux kernel patches
-|   |   └── family-branch                Per kernel family and branch
-│   ├── misc                             Linux kernel packaging patches
-│   └── u-boot                           Universal boot loader patches
-|       ├── u-boot-board                 For specific board
-|       └── u-boot-family                For entire kernel family
-├── tools                                Tools for dealing with kernel patches and configs
-└── userpatches                          User: configuration patching area
-    ├── lib.config                       User: framework common config/override file
-    ├── config-default.conf              User: default user config file
-    ├── customize-image.sh               User: script will execute just before closing the image
-    ├── atf                              User: ARM trusted firmware
-    ├── kernel                           User: Linux kernel per kernel family
-    ├── misc                             User: various
-    └── u-boot                           User: universal boot loader patches
-```
-</details>
+## Continuous Integration
 
-## Contribution
+Repository automation (board/maintainer data sync, labeling, security scanning, artifact builds, mirroring, etc.) lives in `.github/workflows/`. For a live overview of workflow runs and status, see:
 
-### Want to help?
+👉 **[CI overview for `armbian/build`](https://actions.armbian.com/?repo=build)**
 
-We always need those volunteering positions:
+Self-hosted runner setup notes live in [`.github/workflows/README.md`](.github/workflows/README.md).
 
-- [Code reviewer](https://forum.armbian.com/staffapplications/application/23-code-reviewer/)
-- [Build framework maintainer](https://forum.armbian.com/staffapplications/application/9-build-framework-maintainer/)
-- [Test Automation Engineer](https://forum.armbian.com/staffapplications/application/19-test-automation-engineer/)
+## Using the GitHub Action
 
-Just apply and follow!
+This repository publishes a composite action (`action.yml`, "Rebuild Armbian") that can be consumed from other workflows to build an image or a kernel.
+
+| Input | Required | Default |
+|:--|:--|:--|
+| `armbian_token` | yes | — |
+| `armbian_target` | no | `kernel` |
+| `armbian_board` | no | `uefi-x86` |
+| `armbian_branch` | no | `main` |
+| `armbian_kernel_branch` | no | `current` |
+| `armbian_release` | no | `noble` |
+| `armbian_ui` | no | `minimal` |
+| `armbian_compress` | no | `sha,img,xz` |
+| `armbian_extensions` | no | *(empty)* |
+| `armbian_artifacts` | no | `build/output/images/` |
+
+See `action.yml` for the full input list (versioning, signing, publishing and release-metadata options).
+
+## Contributing
+
+Contributions are welcome. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for how to report issues, how to prepare patches (including the `./compile.sh CREATE_PATCHES="yes"` flow) and the PR / labeling conventions. The `.github/labels.yml` file is the source of truth for labels.
+
+## Resources
+
+- **[Documentation](https://docs.armbian.com/Developer-Guide_Overview/)** — building, configuring and customizing
+- **[Website](https://www.armbian.com)** — news, features and supported boards
+- **[Blog](https://blog.armbian.com)** — development updates and technical articles
+- **[Forums](https://forum.armbian.com)** — community support and discussion
 
 ## Support
 
-For commercial or prioritized assistance:
- - Book an hour of [professional consultation](https://calendly.com/armbian/consultation)
- - Consider becoming a [project partner](https://forum.armbian.com/subscriptions/)
- - [Contact us](https://armbian.com/contact)!
+### Community Forums
 
-Free support:
+👉 [forum.armbian.com](https://forum.armbian.com)
 
- Find free support via [general project search engine](https://www.armbian.com/search), [documentation](https://docs.armbian.com), [community forums](https://forum.armbian.com/) or [IRC/Discord](https://docs.armbian.com/Community_IRC/). Remember that our awesome community members mainly provide this in a **best-effort** manner, so there are no guaranteed solutions.
+### Real-time chat
 
-## Contact
+👉 [Community chat (IRC / Discord)](https://docs.armbian.com/Community_IRC/)
 
-- [Forums](https://forum.armbian.com) for Participate in Armbian
-- IRC: `#armbian` on Libera.chat / oftc.net
-- Matrix: [https://forum.armbian.com/topic/40413-enter-the-matrix/](https://forum.armbian.com/topic/40413-enter-the-matrix/)
-- Discord: [https://discord.gg/armbian](https://discord.gg/armbian)
-- Follow [@armbian](https://twitter.com/armbian) on 𝕏 (formerly known as Twitter), <a rel="me" href="https://fosstodon.org/@armbian">Mastodon</a> or [LinkedIn](https://www.linkedin.com/company/armbian).
-- Bugs: [issues](https://github.com/armbian/build/issues) / [JIRA](https://armbian.atlassian.net/jira/dashboards/10000)
-- Office hours: [Wednesday, 12 midday, 18 afternoon, CET](https://calendly.com/armbian/office-hours)
+### Paid consultation
+
+For commercial projects, guaranteed response times, or advanced needs, paid support is available from Armbian maintainers.
+👉 [Contact us](https://www.armbian.com/contact)
 
 ## Contributors
 
-Thank you to all the people who already contributed to Armbian!
+Thank you to everyone who has contributed to Armbian.
 
 <a href="https://github.com/armbian/build/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=armbian/build" />
+  <img alt="Contributors" src="https://contrib.rocks/image?repo=armbian/build" />
 </a>
 
-### Also
-
-- [Current and past contributors](https://github.com/armbian/build/graphs/contributors), our families and friends.
-- [Support staff](https://forum.armbian.com/members/2-moderators/) that keeps forums usable.
-- [Friends and individuals](https://armbian.com/authors) who support us with resources and their time.
-- [The Armbian Community](https://forum.armbian.com/) helps with their ideas, reports and [donations](https://www.armbian.com/donate).
+See also [`CREDITS.md`](CREDITS.md).
 
 ## Armbian Partners
 
-Armbian's partnership program helps to support Armbian and the Armbian community! Please take a moment to familiarize yourself with our Partners:
-
-- [Click here to visit our Partners page!](https://armbian.com/partners)
-- [How can I become a Partner?](https://forum.armbian.com/subscriptions)
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=armbian/build&type=Date)](https://star-history.com/#armbian/build&Date)
+Our [partnership program](https://forum.armbian.com/subscriptions) supports Armbian's development and community. Learn more about [our Partners](https://armbian.com/partners).
 
 ## License
 
-This software is published under the GPL-2.0 License license.
+Released under the **GNU General Public License v2.0**. See [`LICENSE`](LICENSE) for the full text.

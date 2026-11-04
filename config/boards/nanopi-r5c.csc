@@ -1,8 +1,9 @@
 # Rockchip RK3568 quad core 4GB RAM eMMC USB3 2x 2.5GbE
 BOARD_NAME="NanoPi R5C"
+BOARD_VENDOR="friendlyelec"
 BOARDFAMILY="rockchip64"
 BOARD_MAINTAINER=""
-BOOT_SOC="rk3568"
+INTRODUCED="2022"
 KERNEL_TARGET="current,edge"
 KERNEL_TEST_TARGET="current"
 BOOT_FDT_FILE="rockchip/rk3568-nanopi-r5c.dtb"
@@ -12,11 +13,13 @@ IMAGE_PARTITION_TABLE="gpt"
 FULL_DESKTOP="no"
 BOOT_LOGO="desktop"
 
-BOOTBRANCH_BOARD="tag:v2024.07"
-BOOTPATCHDIR="v2024.07"
+# Enable btrfs support in u-boot
+enable_extension "uboot-btrfs"
+
+BOOTBRANCH_BOARD="tag:v2026.01"
+BOOTPATCHDIR="v2026.01"
 BOOTCONFIG="nanopi-r5c-rk3568_defconfig"
 
-OVERLAY_PREFIX="rockchip-rk3568"
 DEFAULT_OVERLAYS="nanopi-r5c-leds"
 
 function post_family_config__uboot_config() {
@@ -30,7 +33,7 @@ function post_family_tweaks__nanopir5c_udev_network_interfaces() {
 
 	mkdir -p $SDCARD/etc/udev/rules.d/
 	cat <<- EOF > "${SDCARD}/etc/udev/rules.d/70-persistent-net.rules"
-		SUBSYSTEM=="net", ACTION=="add", KERNELS=="0001:01:00.0", NAME:="lan"
-		SUBSYSTEM=="net", ACTION=="add", KERNELS=="0002:01:00.0", NAME:="wan"
+		SUBSYSTEM=="net", ACTION=="add", KERNELS=="0001:01:00.0", NAME:="lan1"
+		SUBSYSTEM=="net", ACTION=="add", KERNELS=="0002:01:00.0", NAME:="wan1"
 	EOF
 }

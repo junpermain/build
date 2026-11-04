@@ -103,9 +103,9 @@ index 111111111111..222222222222 100644
  	reserved-memory {
  		#address-cells = <2>;
  		#size-cells = <2>;
-@@ -160,6 +169,50 @@ crypto: crypto@1904000 {
- 			resets = <&ccu RST_BUS_CE>;
- 		};
+@@ -150,6 +159,50 @@ soc {
+ 		#size-cells = <1>;
+ 		ranges = <0x0 0x0 0x0 0x40000000>;
  
 +		bus@1000000 {
 +			compatible = "allwinner,sun50i-h616-de33",
@@ -154,7 +154,7 @@ index 111111111111..222222222222 100644
  		gpu: gpu@1800000 {
  			compatible = "allwinner,sun50i-h616-mali",
  				     "arm,mali-bifrost";
-@@ -192,12 +245,31 @@ syscon: syscon@3000000 {
+@@ -193,12 +246,31 @@ syscon: syscon@3000000 {
  			#size-cells = <1>;
  			ranges;
  
@@ -186,7 +186,7 @@ index 111111111111..222222222222 100644
  			};
  
  			sram_c1: sram@1a00000 {
-@@ -907,6 +979,147 @@ ohci3: usb@5311400 {
+@@ -904,6 +976,147 @@ ohci3: usb@5311400 {
  			status = "disabled";
  		};
  

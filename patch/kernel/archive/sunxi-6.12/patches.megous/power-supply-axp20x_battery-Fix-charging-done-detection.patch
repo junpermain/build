@@ -20,7 +20,7 @@ index 111111111111..222222222222 100644
  #define AXP20X_PWR_OP_BATT_PRESENT	BIT(5)
  #define AXP20X_PWR_OP_BATT_ACTIVATED	BIT(3)
  #define AXP717_PWR_OP_BATT_PRESENT	BIT(3)
-@@ -308,12 +309,12 @@ static int axp20x_battery_get_prop(struct power_supply *psy,
+@@ -311,12 +312,12 @@ static int axp20x_battery_get_prop(struct power_supply *psy,
  		break;
  
  	case POWER_SUPPLY_PROP_STATUS:

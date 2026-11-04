@@ -23,7 +23,7 @@ diff --git a/drivers/media/i2c/Kconfig b/drivers/media/i2c/Kconfig
 index 111111111111..222222222222 100644
 --- a/drivers/media/i2c/Kconfig
 +++ b/drivers/media/i2c/Kconfig
-@@ -701,6 +701,16 @@ config VIDEO_VGXY61
+@@ -702,6 +702,16 @@ config VIDEO_VGXY61
  source "drivers/media/i2c/ccs/Kconfig"
  source "drivers/media/i2c/et8ek8/Kconfig"
  
